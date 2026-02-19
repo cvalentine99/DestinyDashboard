@@ -21,15 +21,21 @@ import {
 } from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { LayoutDashboard, LogOut, PanelLeft, Users, Home, Network, Crosshair, Trophy, Backpack, Brain, Link2 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+  { icon: Home, label: "Home", path: "/" },
+  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+  { icon: Network, label: "Topology", path: "/topology" },
+  { icon: Crosshair, label: "Crucible Ops", path: "/crucible" },
+  { icon: Trophy, label: "Triumphs", path: "/triumphs" },
+  { icon: Backpack, label: "Loadout Optimizer", path: "/loadout-optimizer" },
+  { icon: Brain, label: "Lore Quiz", path: "/lore-quiz" },
+  { icon: Link2, label: "Bungie Integration", path: "/bungie" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

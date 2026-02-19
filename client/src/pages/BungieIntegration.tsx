@@ -106,6 +106,112 @@ const StandingBadge = ({ standing }: { standing: number }) => {
   );
 };
 
+// Weapon Stats Panel Component
+function WeaponStatsPanel() {
+  const { data: weaponStats, isLoading } = trpc.bungie.getWeaponStats.useQuery({ limit: 25 });
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-8">
+        <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-muted-foreground">Analyzing weapon data...</p>
+      </div>
+    );
+  }
+
+  if (!weaponStats || weaponStats.weapons.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <Crosshair className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
+        <p className="text-muted-foreground">No weapon data available</p>
+        <p className="text-xs text-muted-foreground mt-2">
+          Sync your recent matches to see weapon statistics
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Summary Stats */}
+      <div className="grid grid-cols-4 gap-4">
+        <div className="p-4 rounded-lg bg-background/50 border border-border/50">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Target className="h-4 w-4" />
+            <span className="text-xs uppercase tracking-wide">Total Kills</span>
+          </div>
+          <p className="text-2xl font-bold text-primary">{weaponStats.totalKills.toLocaleString()}</p>
+        </div>
+        <div className="p-4 rounded-lg bg-background/50 border border-border/50">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <Crosshair className="h-4 w-4" />
+            <span className="text-xs uppercase tracking-wide">Precision Kills</span>
+          </div>
+          <p className="text-2xl font-bold text-yellow-400">{weaponStats.totalPrecisionKills.toLocaleString()}</p>
+        </div>
+        <div className="p-4 rounded-lg bg-background/50 border border-border/50">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <TrendingUp className="h-4 w-4" />
+            <span className="text-xs uppercase tracking-wide">Precision Rate</span>
+          </div>
+          <p className="text-2xl font-bold text-cyan-400">{weaponStats.precisionRate.toFixed(1)}%</p>
+        </div>
+        <div className="p-4 rounded-lg bg-background/50 border border-border/50">
+          <div className="flex items-center gap-2 text-muted-foreground mb-1">
+            <BarChart3 className="h-4 w-4" />
+            <span className="text-xs uppercase tracking-wide">Matches Analyzed</span>
+          </div>
+          <p className="text-2xl font-bold">{weaponStats.matchesAnalyzed}</p>
+        </div>
+      </div>
+
+      {/* Weapon List */}
+      <div className="space-y-2">
+        <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Top Weapons</h4>
+        <ScrollArea className="h-[300px]">
+          <div className="space-y-2">
+            {weaponStats.weapons.map((weapon, index) => (
+              <div
+                key={weapon.referenceId}
+                className="flex items-center gap-4 p-3 rounded-lg bg-background/50 border border-border/50 hover:border-primary/30 transition-colors"
+              >
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/20 text-primary font-bold text-sm">
+                  {index + 1}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{weapon.name}</p>
+                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                    <span>{weapon.matchesUsed} matches</span>
+                    <span>{weapon.avgKillsPerMatch.toFixed(1)} avg kills/match</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-lg">{weapon.kills}</p>
+                  <p className="text-xs text-muted-foreground">kills</p>
+                </div>
+                <div className="w-24">
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="text-muted-foreground">Precision</span>
+                    <span className="text-yellow-400">{weapon.precisionPercentage.toFixed(0)}%</span>
+                  </div>
+                  <Progress value={weapon.precisionPercentage} className="h-1.5" />
+                </div>
+                <div className="w-20">
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="text-muted-foreground">Share</span>
+                    <span className="text-cyan-400">{weapon.killPercentage.toFixed(0)}%</span>
+                  </div>
+                  <Progress value={weapon.killPercentage} className="h-1.5" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </ScrollArea>
+      </div>
+    </div>
+  );
+}
+
 export default function BungieIntegration() {
   const { user, loading: authLoading } = useAuth();
   const [bungieName, setBungieName] = useState("");
@@ -625,13 +731,7 @@ export default function BungieIntegration() {
                     </TabsContent>
 
                     <TabsContent value="weapons">
-                      <div className="text-center py-8">
-                        <Crosshair className="h-12 w-12 text-muted-foreground/50 mx-auto mb-4" />
-                        <p className="text-muted-foreground">Weapon stats coming soon</p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          Detailed weapon performance breakdown will be available in a future update
-                        </p>
-                      </div>
+                      <WeaponStatsPanel />
                     </TabsContent>
                   </Tabs>
                 </CardContent>

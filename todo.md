@@ -21,10 +21,15 @@
 
 ## RAG Lore Chatbot
 - [x] Pop-out chatbot UI in lower right corner
-- [x] Destiny 2 lore knowledge base (comprehensive lore data)
-- [x] Keyword-based semantic search for lore retrieval
-- [x] LLM integration for lore Q&A
+- [x] Destiny 2 lore knowledge base (73 entries covering weapons, raids, dungeons, characters)
+- [x] Enhanced semantic search with synonym expansion (Eliksni→Fallen, etc.)
+- [x] LLM integration with improved Ghost personality prompt
 - [x] Books of Sorrow, Guardians, The Nine, and other lore categories
+- [x] Suggested quick questions for new users
+- [x] Source citations in responses
+- [x] Chat history persistence
+- [x] Clear chat functionality
+- [x] Animated loading states
 
 ## Mini-Game
 - [x] Mobile-responsive game container
@@ -493,3 +498,247 @@
 ---
 
 *Tasks generated from code review on December 24, 2024*
+
+## Loadout Optimizer Page
+- [x] Create LoadoutOptimizer.tsx page component
+- [x] Add navigation tab to Dashboard
+- [x] Add route in App.tsx
+- [x] Activity type selector (PvE, PvP, Raids, Gambit, Dungeons, Grandmaster)
+- [x] Weapon slot recommendations (Kinetic, Energy, Power) with tabs
+- [x] Armor stat priority sliders with reset
+- [x] Mod recommendations based on activity
+- [x] Subclass recommendations per class
+- [x] Copy loadout to clipboard functionality
+- [x] Save loadout button (toast notification)
+- [ ] Saved builds management (database integration)
+- [ ] Export/share loadout functionality (shareable links)
+
+## Loadout Optimizer Enhancements
+- [x] Save loadouts to database (created optimizerBuilds table)
+- [x] Add tRPC procedures for build CRUD operations (create, list, delete, toggleFavorite)
+- [x] Exotic armor recommendations per class and activity (4 exotics per class/activity)
+- [x] Weapon perk recommendations (barrel, magazine, perks 1 & 2)
+- [x] Build comparison mode with purple banner indicator
+- [x] Compare stat totals between builds with +/- diff indicators
+- [x] Favorite builds quick-load bar
+- [x] Load saved builds dialog with usage tracking
+
+## Loading States & Skeleton Loaders
+- [x] Create reusable Skeleton component library with Destiny 2 styling
+- [x] Create CardSkeleton, StatCardSkeleton for dashboard stat cards
+- [x] Create TableSkeleton for data tables
+- [x] Create ChartSkeleton, LineChartSkeleton for graphs and visualizations
+- [x] Create ActivityLogSkeleton, ThreatSkeleton, RosterSkeleton
+- [x] Add enhanced loading states to Dashboard page (full layout skeleton)
+- [x] Add loading states to Crucible page ("The Nine" themed)
+- [x] Add loading states to Triumphs page (achievement cards skeleton)
+- [ ] Add loading states to Topology page
+- [ ] Add loading states to Loadout Optimizer page
+
+## DIM Export Integration
+- [x] Create DIM wishlist format export utility
+- [x] Create DIM loadout JSON format export
+- [x] Add "Export to DIM" button in Loadout Optimizer
+- [x] Generate downloadable .txt wishlist file
+- [x] Generate shareable DIM loadout link
+- [x] Add copy-to-clipboard for DIM format
+- [x] Include weapon perks in wishlist format
+
+
+## Destiny 2 Lore RAG Chatbot Enhancement
+- [ ] Review existing lore system architecture
+- [ ] Expand lore knowledge base with comprehensive Destiny 2 content
+- [ ] Implement vector-based semantic search for lore retrieval
+- [ ] Create floating chat box UI component (lower right corner)
+- [ ] Integrate LLM for contextual lore Q&A responses
+- [ ] Add conversation history and context management
+- [ ] Style chat box with Destiny 2 Ghost/AI theme
+- [ ] Add typing indicators and loading states
+- [ ] Write tests for RAG retrieval and chat functionality
+
+
+## Crucible Operations Page Redesign (Bug Fix)
+- [x] Fix screen jumping caused by animated telemetry graphs
+- [x] Stabilize layout with fixed heights for graph containers
+- [x] Redesign page with cleaner, more stable UI
+- [x] Remove or optimize problematic animations
+
+
+## Bungie API Match History Integration (Crucible Page)
+- [x] Fetch real match history from Bungie API
+- [x] Display actual K/D ratios from PGCR data
+- [x] Show real game modes (Trials, Competitive, Iron Banner, etc.)
+- [x] Add refresh button to fetch latest matches
+- [x] Handle API key configuration status with setup prompt
+- [x] Show player info (Bungie name, class, light level)
+- [x] Display match details (K/D/A, score, duration, date)
+
+
+## Crucible Match History Enhancements
+- [x] Add map name lookup from Bungie manifest database
+- [x] Create network correlation UI showing latency impact on K/D
+- [x] Build match detail modal with full PGCR data
+- [x] Show all players in match with their stats
+- [x] Display weapon kills and super usage
+- [x] Add clickable match cards to open detail modal
+- [x] Show network performance impact badges on cards
+
+
+## Crucible Advanced Features
+- [x] Add weapon name lookup from Bungie manifest database
+- [x] Implement K/D trend chart showing last 25 matches
+- [x] Add auto-correlation during match capture
+- [x] Link network metrics to Bungie match data automatically
+- [x] Show sample count during live capture
+- [x] Calculate and display network impact summary on capture end
+
+## Calendar Heatmap View
+- [x] Create calendar heatmap component
+- [x] Display K/D performance by day
+- [x] Show weekly patterns with color intensity (12 weeks)
+- [x] Add tooltips with match details (K/D, wins/losses, date)
+- [x] Integrate into Crucible Ops page
+- [x] Add best/worst day statistics
+- [x] Color legend for K/D ranges
+
+
+## Performance Analytics Enhancements
+- [x] Day-of-week K/D analysis breakdown
+- [x] Time-of-day performance heatmap (Morning/Afternoon/Evening/Night)
+- [x] Current win streak badge with fire emoji
+- [x] Longest win streak tracking with trophy
+- [x] K/D streak badges (positive K/D streak)
+- [x] Best K/D in last 10 games display
+- [x] Status messages for active streaks
+
+
+## Goal Setting & Comparative Analytics
+- [x] Create database schema for user goals
+- [x] Build goal setting UI with K/D and win rate targets
+- [x] Add progress bars for goal tracking
+- [x] Implement milestone celebrations (25%, 50%, 75%, 100%)
+- [x] Add comparative analytics component
+- [x] Show stats vs historical averages
+- [x] Best/worst day analysis with percentage difference
+- [x] Trend indicator (improving/declining)
+- [x] Goal creation dialog with type selection
+- [x] Goal deletion functionality
+
+
+## Historical Goal Archive & Seasonal Reset
+- [x] Add completed goals query endpoint
+- [x] Create archive UI component with completion dates
+- [x] Show time-to-achieve stats for each goal
+- [x] Implement Destiny 2 season tracking (Episodes: Echoes, Revenant, Heresy)
+- [x] Add seasonal reset functionality with confirmation
+- [x] Show current season info with days remaining
+- [x] Display next season preview
+- [x] Collapsible archive section with completed count
+
+
+## Goal Templates & Achievement Badges
+- [x] Add preset goal templates (6 presets: K/D and win rate at 3 difficulty levels)
+- [x] Create template selection UI in goal creation dialog with Templates/Custom toggle
+- [x] Implement achievement badges for fast completions (Speed Demon, Lightning Fast, Instant Legend)
+- [x] Add streak badges for multi-season consistency (Consistent, Dedicated, Living Legend)
+- [x] Display earned badges in archive section with tooltips
+- [x] Show individual speed badges on each completed goal
+
+
+## Codebase Audit - Stubs, Placeholders, Unfinished Code
+- [x] Scan for TODO/FIXME/STUB comments (none found in production code)
+- [x] Identify mock/fake data (found in 4 locations)
+- [x] Review API endpoints for incomplete implementations (1 stub found)
+- [x] Audit UI components for placeholder content (1 "coming soon" found)
+- [x] Document all findings (AUDIT_REPORT.md created)
+- [x] Create remediation plan (included in report)
+
+
+## Audit Issue Fixes
+- [x] Fix voice commands with real speech-to-text (transcribeAudio)
+- [x] Implement weapon stats from Bungie PGCR data
+- [x] Connect homepage stats to real-time database metrics
+- [x] Remove hardcoded placeholder values (247, 1.24 TB, 1847)
+
+
+## Expanded Lore RAG Database
+- [ ] Expand from 73 to 300+ lore entries
+- [ ] Add comprehensive lore book summaries
+- [ ] Add all major character backstories
+- [ ] Add location lore (planets, destinations)
+- [ ] Add event/campaign summaries
+- [ ] Add weapon and armor lore
+- [ ] Add enemy faction deep dives
+- [ ] Add timeline and historical events
+- [ ] Improve category organization for better retrieval
+
+
+## Expanded Lore RAG Database
+- [x] Research comprehensive Destiny 2 lore content
+- [x] Create 200+ lore entries covering all major topics (206 total)
+- [x] Add lore books (Books of Sorrow, Marasenna, Chronicon, etc.)
+- [x] Include character backstories (Witness, Disciples, Iron Lords, etc.)
+- [x] Include locations (Neomuna, Europa, Pale Heart, etc.)
+- [x] Include events (Collapse, Red War, Final Shape, etc.)
+- [x] Organize entries by 27 categories with metadata
+- [x] Enhanced synonym mapping for better retrieval
+- [x] Test RAG retrieval with expanded database (304 tests passing)
+
+
+## Lore Quiz Mode
+- [ ] Design quiz database schema for scores and history
+- [ ] Create quiz question generation from lore entries
+- [ ] Build quiz UI component with Ghost as host
+- [ ] Implement multiple choice and fill-in-blank questions
+- [ ] Add score tracking per session and all-time
+- [ ] Create quiz leaderboard
+- [ ] Add difficulty levels (Acolyte, Knight, Wizard)
+- [ ] Track category mastery (Hive, Vex, Guardians, etc.)
+
+
+## Lore Quiz Mode
+- [x] Design quiz database schema (sessions, stats, leaderboard)
+- [x] Create quiz question generator from lore entries (multiple choice, true/false, fill blank)
+- [x] Build quiz UI with Ghost hosting and animations
+- [x] Implement difficulty levels (Acolyte 45s/10pts, Knight 30s/20pts, Wizard 20s/30pts)
+- [x] Add score tracking and 8 ranks (Kinderguardian to Lore Master)
+- [x] Create leaderboard system with top 10
+- [x] Add player stats with accuracy, streaks, difficulty breakdown
+- [x] Timer with auto-submit on timeout
+- [x] Results screen with grade (S-F) and Ghost commentary
+- [x] Added Lore Quiz to sidebar navigation
+
+
+## Daily Challenges & Lore Deep Links
+- [ ] Create daily challenge system with fixed daily questions
+- [ ] Generate deterministic daily quiz based on date seed
+- [ ] Add daily challenge leaderboard (separate from regular)
+- [ ] Track daily challenge completions per user
+- [ ] Add lore entry deep links in quiz results
+- [ ] Create lore entry modal viewer
+- [ ] Link Ghost citations to full lore entries
+
+
+## Daily Challenges & Lore Deep Links
+- [x] Create daily challenge with fixed questions per day (seeded RNG)
+- [x] Add daily leaderboard separate from main leaderboard
+- [x] Track daily challenge completions per user (one attempt per day)
+- [x] Add lore entry modal viewer with full content
+- [x] Make source citations clickable in quiz explanations
+- [x] Add Lore Library browser tab with search and category filter
+- [x] Show previous score if already completed today
+- [x] Display rank among daily participants
+
+## Anthropic Code Review & ExtraHop API Validation
+- [x] Anthropic-powered code review of entire codebase
+- [x] Validate ExtraHop API functions against official API spec
+- [x] Fix critical issues identified in code review
+- [x] Fix ExtraHop API mismatches against spec
+
+## Rate Limiting & Memory Leak Fixes
+- [x] Create server-side rate limiting utility (per-user, in-memory)
+- [x] Apply rate limiting to LLM lore chatbot endpoints
+- [x] Apply rate limiting to Bungie API endpoints
+- [x] Fix Game.tsx memory leaks (intervals, animation frames, event listeners)
+- [x] Fix Crucible.tsx memory leaks (intervals, polling, event listeners)
+- [x] Write rate limiter tests (18 tests passing)

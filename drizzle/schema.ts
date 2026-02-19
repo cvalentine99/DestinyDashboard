@@ -444,7 +444,7 @@ export type InsertAchievementDefinition = typeof achievementDefinitions.$inferIn
 // User Achievement Progress
 export const userAchievements = mysqlTable("user_achievements", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
+  oderId: int("userId").notNull(), // NOTE: JS property is 'oderId' but DB column is 'userId' - kept for backward compat
   achievementId: varchar("achievementId", { length: 64 }).notNull(),
   currentValue: int("currentValue").default(0).notNull(),
   isCompleted: boolean("isCompleted").default(false).notNull(),
@@ -525,7 +525,7 @@ export type InsertUserTriumphStats = typeof userTriumphStats.$inferInsert;
 // Achievement Notification Queue (for showing popups)
 export const achievementNotifications = mysqlTable("achievement_notifications", {
   id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
+  oderId: int("userId").notNull(), // NOTE: JS property is 'oderId' but DB column is 'userId' - kept for backward compat
   achievementId: varchar("achievementId", { length: 64 }).notNull(),
   shown: boolean("shown").default(false).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -563,3 +563,200 @@ export const guardianLoadouts = mysqlTable("guardian_loadouts", {
 
 export type GuardianLoadout = typeof guardianLoadouts.$inferSelect;
 export type InsertGuardianLoadout = typeof guardianLoadouts.$inferInsert;
+
+
+// Optimizer Builds - saved loadout optimizer configurations
+export const optimizerBuilds = mysqlTable("optimizer_builds", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 128 }).notNull(),
+  description: text("description"),
+  // Activity type: pve, pvp, raid, gambit, dungeon, gm
+  activityType: mysqlEnum("activityType", ["pve", "pvp", "raid", "gambit", "dungeon", "gm"]).notNull(),
+  // Guardian class for subclass recommendations
+  guardianClass: mysqlEnum("guardianClass", ["titan", "hunter", "warlock"]).notNull(),
+  // Weapon selections (stored as JSON with name, type, tier)
+  kineticWeapon: json("kineticWeapon").notNull(),
+  energyWeapon: json("energyWeapon").notNull(),
+  powerWeapon: json("powerWeapon").notNull(),
+  // Exotic armor selection
+  exoticArmor: json("exoticArmor"),
+  // Stat priorities (0-100 for each stat)
+  statPriorities: json("statPriorities").notNull(),
+  // Selected mods
+  mods: json("mods"),
+  // Subclass configuration
+  subclass: json("subclass"),
+  // Is this a favorite/pinned build?
+  isFavorite: boolean("isFavorite").default(false).notNull(),
+  // Usage tracking
+  timesUsed: int("timesUsed").default(0).notNull(),
+  lastUsedAt: timestamp("lastUsedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type OptimizerBuild = typeof optimizerBuilds.$inferSelect;
+export type InsertOptimizerBuild = typeof optimizerBuilds.$inferInsert;
+
+
+// ============================================================================
+// USER GOALS SYSTEM
+// ============================================================================
+
+// User Performance Goals - K/D targets, win rate goals, etc.
+export const userGoals = mysqlTable("user_goals", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  // Goal type
+  goalType: mysqlEnum("goalType", ["kd", "win_rate", "kills_per_game", "win_streak"]).notNull(),
+  // Target value (e.g., 1.5 for K/D, 60 for win rate %)
+  targetValue: decimal("targetValue", { precision: 8, scale: 3 }).notNull(),
+  // Current progress (calculated from recent matches)
+  currentValue: decimal("currentValue", { precision: 8, scale: 3 }).default("0"),
+  // Time period for goal (weekly, monthly, season, all_time)
+  timePeriod: mysqlEnum("timePeriod", ["weekly", "monthly", "season", "all_time"]).default("weekly").notNull(),
+  // Goal status
+  isActive: boolean("isActive").default(true).notNull(),
+  isCompleted: boolean("isCompleted").default(false).notNull(),
+  completedAt: timestamp("completedAt"),
+  // Milestone tracking (for celebrations)
+  milestonesReached: json("milestonesReached"), // Array of milestone percentages reached [25, 50, 75, 100]
+  // Timestamps
+  startDate: timestamp("startDate").defaultNow().notNull(),
+  endDate: timestamp("endDate"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserGoal = typeof userGoals.$inferSelect;
+export type InsertUserGoal = typeof userGoals.$inferInsert;
+
+
+// ============================================================================
+// LORE QUIZ SYSTEM
+// ============================================================================
+
+// Quiz Sessions - tracks individual quiz attempts
+export const quizSessions = mysqlTable("quiz_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  difficulty: mysqlEnum("difficulty", ["acolyte", "knight", "wizard"]).default("acolyte").notNull(),
+  totalQuestions: int("totalQuestions").default(10).notNull(),
+  correctAnswers: int("correctAnswers").default(0).notNull(),
+  score: int("score").default(0).notNull(), // Points earned this session
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  status: mysqlEnum("status", ["in_progress", "completed", "abandoned"]).default("in_progress").notNull(),
+  startedAt: timestamp("startedAt").defaultNow().notNull(),
+  completedAt: timestamp("completedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type QuizSession = typeof quizSessions.$inferSelect;
+export type InsertQuizSession = typeof quizSessions.$inferInsert;
+
+// Quiz Answers - tracks individual question responses
+export const quizAnswers = mysqlTable("quiz_answers", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(), // Reference to quizSessions
+  questionNumber: int("questionNumber").notNull(),
+  loreEntryId: varchar("loreEntryId", { length: 64 }).notNull(), // Which lore entry the question was about
+  category: varchar("category", { length: 64 }).notNull(),
+  questionType: mysqlEnum("questionType", ["multiple_choice", "true_false", "fill_blank"]).notNull(),
+  questionText: text("questionText").notNull(),
+  correctAnswer: text("correctAnswer").notNull(),
+  userAnswer: text("userAnswer"),
+  isCorrect: boolean("isCorrect").default(false),
+  pointsEarned: int("pointsEarned").default(0),
+  timeSpentSeconds: int("timeSpentSeconds").default(0),
+  answeredAt: timestamp("answeredAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type QuizAnswer = typeof quizAnswers.$inferSelect;
+export type InsertQuizAnswer = typeof quizAnswers.$inferInsert;
+
+// Quiz Stats - aggregated user statistics
+export const quizStats = mysqlTable("quiz_stats", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  // Overall stats
+  totalQuizzes: int("totalQuizzes").default(0).notNull(),
+  totalQuestions: int("totalQuestions").default(0).notNull(),
+  totalCorrect: int("totalCorrect").default(0).notNull(),
+  totalScore: int("totalScore").default(0).notNull(),
+  highestScore: int("highestScore").default(0).notNull(),
+  longestStreak: int("longestStreak").default(0).notNull(),
+  currentStreak: int("currentStreak").default(0).notNull(),
+  // Difficulty breakdown
+  acolyteQuizzes: int("acolyteQuizzes").default(0).notNull(),
+  knightQuizzes: int("knightQuizzes").default(0).notNull(),
+  wizardQuizzes: int("wizardQuizzes").default(0).notNull(),
+  // Category mastery (JSON object with category -> correct count)
+  categoryMastery: json("categoryMastery"),
+  // Rank/Title
+  rank: mysqlEnum("rank", [
+    "Kinderguardian",
+    "Lightbearer",
+    "Risen",
+    "Guardian",
+    "Veteran",
+    "Lore Scholar",
+    "Chronicler",
+    "Lore Master"
+  ]).default("Kinderguardian").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type QuizStats = typeof quizStats.$inferSelect;
+export type InsertQuizStats = typeof quizStats.$inferInsert;
+
+// Quiz Leaderboard - for quick leaderboard queries
+export const quizLeaderboard = mysqlTable("quiz_leaderboard", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  userName: varchar("userName", { length: 256 }),
+  totalScore: int("totalScore").default(0).notNull(),
+  accuracy: decimal("accuracy", { precision: 5, scale: 2 }).default("0.00"), // Percentage
+  quizzesCompleted: int("quizzesCompleted").default(0).notNull(),
+  rank: varchar("rank", { length: 64 }).default("Kinderguardian"),
+  lastQuizAt: timestamp("lastQuizAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type QuizLeaderboardEntry = typeof quizLeaderboard.$inferSelect;
+export type InsertQuizLeaderboardEntry = typeof quizLeaderboard.$inferInsert;
+
+
+// Daily Challenge Completions - tracks who completed which daily challenge
+export const dailyChallengeCompletions = mysqlTable("daily_challenge_completions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  challengeDate: varchar("challengeDate", { length: 10 }).notNull(), // YYYY-MM-DD format
+  score: int("score").default(0).notNull(),
+  correctAnswers: int("correctAnswers").default(0).notNull(),
+  totalQuestions: int("totalQuestions").default(10).notNull(),
+  timeSpent: int("timeSpent").default(0).notNull(), // seconds
+  completedAt: timestamp("completedAt").defaultNow().notNull(),
+});
+
+export type DailyChallengeCompletion = typeof dailyChallengeCompletions.$inferSelect;
+export type InsertDailyChallengeCompletion = typeof dailyChallengeCompletions.$inferInsert;
+
+// Daily Challenge Leaderboard - separate leaderboard for daily challenges
+export const dailyChallengeLeaderboard = mysqlTable("daily_challenge_leaderboard", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  userName: varchar("userName", { length: 256 }),
+  challengeDate: varchar("challengeDate", { length: 10 }).notNull(), // YYYY-MM-DD format
+  score: int("score").default(0).notNull(),
+  correctAnswers: int("correctAnswers").default(0).notNull(),
+  timeSpent: int("timeSpent").default(0).notNull(),
+  rank: int("rank").default(0).notNull(), // Position on leaderboard
+  completedAt: timestamp("completedAt").defaultNow().notNull(),
+});
+
+export type DailyChallengeLeaderboardEntry = typeof dailyChallengeLeaderboard.$inferSelect;
+export type InsertDailyChallengeLeaderboardEntry = typeof dailyChallengeLeaderboard.$inferInsert;

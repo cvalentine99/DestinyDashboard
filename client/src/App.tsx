@@ -12,6 +12,8 @@ import Topology from "./pages/Topology";
 import Crucible from "./pages/Crucible";
 import BungieIntegration from "./pages/BungieIntegration";
 import Triumphs from "./pages/Triumphs";
+import LoadoutOptimizer from "./pages/LoadoutOptimizer";
+import LoreQuiz from "./pages/LoreQuiz";
 import { useEffect, useState, useRef, ReactNode } from "react";
 
 // Page Transition Component
@@ -96,6 +98,8 @@ function Router() {
         <Route path="/crucible" component={Crucible} />
         <Route path="/bungie" component={BungieIntegration} />
         <Route path="/triumphs" component={Triumphs} />
+        <Route path="/loadout-optimizer" component={LoadoutOptimizer} />
+        <Route path="/lore-quiz" component={LoreQuiz} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

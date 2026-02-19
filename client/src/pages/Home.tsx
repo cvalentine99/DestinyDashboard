@@ -1,4 +1,5 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 import { TricornLogo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,6 +23,7 @@ import {
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
+  const { data: homeStats } = trpc.publicStats.getHomeStats.useQuery();
 
   return (
     <div className="min-h-screen bg-background destiny-bg-pattern constellation-bg">
@@ -125,19 +127,27 @@ export default function Home() {
         <div className="container">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-1">247</div>
+              <div className="text-3xl font-bold text-primary mb-1">
+                {homeStats?.guardiansOnline ?? 0}
+              </div>
               <div className="text-sm text-muted-foreground tracking-wider uppercase">Guardians Online</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-secondary mb-1">1.24 TB</div>
+              <div className="text-3xl font-bold text-secondary mb-1">
+                {homeStats?.lightStreamTB ?? "0.00"} TB
+              </div>
               <div className="text-sm text-muted-foreground tracking-wider uppercase">Light Stream</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-destructive mb-1">9</div>
+              <div className="text-3xl font-bold text-destructive mb-1">
+                {homeStats?.threatDetections ?? 0}
+              </div>
               <div className="text-sm text-muted-foreground tracking-wider uppercase">Threat Detections</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-[oklch(0.65_0.18_280)] mb-1">1847</div>
+              <div className="text-3xl font-bold text-[oklch(0.65_0.18_280)] mb-1">
+                {homeStats?.powerLevel ?? 2010}
+              </div>
               <div className="text-sm text-muted-foreground tracking-wider uppercase">Power Level</div>
             </div>
           </div>

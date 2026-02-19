@@ -1,4 +1,4 @@
-import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+import { eq, desc, asc, and, gte, lte, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, users, 
@@ -23,7 +23,15 @@ import {
   userAchievements, InsertUserAchievement, UserAchievement,
   userTriumphStats, InsertUserTriumphStats, UserTriumphStats,
   achievementNotifications, InsertAchievementNotification, AchievementNotification,
-  guardianLoadouts, InsertGuardianLoadout, GuardianLoadout
+  guardianLoadouts, InsertGuardianLoadout, GuardianLoadout,
+  optimizerBuilds, InsertOptimizerBuild, OptimizerBuild,
+  userGoals, InsertUserGoal, UserGoal,
+  quizSessions, InsertQuizSession, QuizSession,
+  quizAnswers, InsertQuizAnswer, QuizAnswer,
+  quizStats, InsertQuizStats, QuizStats,
+  quizLeaderboard, InsertQuizLeaderboardEntry, QuizLeaderboardEntry,
+  dailyChallengeCompletions, InsertDailyChallengeCompletion, DailyChallengeCompletion,
+  dailyChallengeLeaderboard, InsertDailyChallengeLeaderboardEntry, DailyChallengeLeaderboardEntry
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -880,7 +888,7 @@ export async function getUserAchievements(userId: number): Promise<UserAchieveme
   if (!db) return [];
 
   return db.select().from(userAchievements)
-    .where(eq(userAchievements.userId, userId));
+    .where(eq(userAchievements.oderId, userId));
 }
 
 // Get or create achievement progress
@@ -893,14 +901,14 @@ export async function getOrCreateAchievementProgress(
 
   const existing = await db.select().from(userAchievements)
     .where(and(
-      eq(userAchievements.userId, userId),
+      eq(userAchievements.oderId, userId),
       eq(userAchievements.achievementId, achievementId)
     )).limit(1);
   
   if (existing.length > 0) return existing[0];
 
   await db.insert(userAchievements).values({
-    userId: userId,
+    oderId: userId,
     achievementId,
     currentValue: 0,
     isCompleted: false,
@@ -908,7 +916,7 @@ export async function getOrCreateAchievementProgress(
 
   const created = await db.select().from(userAchievements)
     .where(and(
-      eq(userAchievements.userId, userId),
+      eq(userAchievements.oderId, userId),
       eq(userAchievements.achievementId, achievementId)
     )).limit(1);
   return created[0];
@@ -938,7 +946,7 @@ export async function updateAchievementProgress(
   await db.update(userAchievements)
     .set(updateData)
     .where(and(
-      eq(userAchievements.userId, userId),
+      eq(userAchievements.oderId, userId),
       eq(userAchievements.achievementId, achievementId)
     ));
 }
@@ -959,7 +967,7 @@ export async function completeAchievement(
       completedAt: new Date(),
     })
     .where(and(
-      eq(userAchievements.userId, userId),
+      eq(userAchievements.oderId, userId),
       eq(userAchievements.achievementId, achievementId)
     ));
 
@@ -972,7 +980,7 @@ export async function completeAchievement(
 
   // Create notification
   await db.insert(achievementNotifications).values({
-    userId: userId,
+    oderId: userId,
     achievementId,
     shown: false,
   });
@@ -987,7 +995,7 @@ export async function getPendingAchievementNotifications(
 
   return db.select().from(achievementNotifications)
     .where(and(
-      eq(achievementNotifications.userId, userId),
+      eq(achievementNotifications.oderId, userId),
       eq(achievementNotifications.shown, false)
     ))
     .orderBy(achievementNotifications.createdAt);
@@ -1011,7 +1019,7 @@ export async function getCompletedAchievementsCount(userId: number): Promise<num
   const result = await db.select({ count: sql<number>`count(*)` })
     .from(userAchievements)
     .where(and(
-      eq(userAchievements.userId, userId),
+      eq(userAchievements.oderId, userId),
       eq(userAchievements.isCompleted, true)
     ));
   
@@ -1146,4 +1154,648 @@ export async function assignLoadoutSlot(loadoutId: number, slotNumber: number, u
       eq(guardianLoadouts.id, loadoutId),
       eq(guardianLoadouts.userId, userId)
     ));
+}
+
+
+// ============================================
+// Optimizer Builds Operations
+// ============================================
+
+export async function createOptimizerBuild(build: InsertOptimizerBuild): Promise<OptimizerBuild> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(optimizerBuilds).values(build);
+  const insertId = result[0].insertId;
+  
+  const [newBuild] = await db.select().from(optimizerBuilds).where(eq(optimizerBuilds.id, insertId));
+  return newBuild;
+}
+
+export async function getOptimizerBuildsByUser(userId: number): Promise<OptimizerBuild[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(optimizerBuilds)
+    .where(eq(optimizerBuilds.userId, userId))
+    .orderBy(desc(optimizerBuilds.updatedAt));
+}
+
+export async function getOptimizerBuildById(id: number): Promise<OptimizerBuild | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [build] = await db.select().from(optimizerBuilds).where(eq(optimizerBuilds.id, id));
+  return build || null;
+}
+
+export async function updateOptimizerBuild(id: number, userId: number, updates: Partial<InsertOptimizerBuild>): Promise<OptimizerBuild | null> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(optimizerBuilds)
+    .set({ ...updates, updatedAt: new Date() })
+    .where(and(
+      eq(optimizerBuilds.id, id),
+      eq(optimizerBuilds.userId, userId)
+    ));
+  
+  return getOptimizerBuildById(id);
+}
+
+export async function deleteOptimizerBuild(id: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.delete(optimizerBuilds)
+    .where(and(
+      eq(optimizerBuilds.id, id),
+      eq(optimizerBuilds.userId, userId)
+    ));
+  
+  return result[0].affectedRows > 0;
+}
+
+export async function toggleOptimizerBuildFavorite(id: number, userId: number): Promise<OptimizerBuild | null> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const build = await getOptimizerBuildById(id);
+  if (!build || build.userId !== userId) return null;
+  
+  await db.update(optimizerBuilds)
+    .set({ isFavorite: !build.isFavorite })
+    .where(eq(optimizerBuilds.id, id));
+  
+  return getOptimizerBuildById(id);
+}
+
+export async function incrementOptimizerBuildUsage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const build = await getOptimizerBuildById(id);
+  if (build) {
+    await db.update(optimizerBuilds)
+      .set({ 
+        timesUsed: (build.timesUsed || 0) + 1,
+        lastUsedAt: new Date()
+      })
+      .where(eq(optimizerBuilds.id, id));
+  }
+}
+
+export async function getOptimizerBuildsByActivity(userId: number, activityType: string): Promise<OptimizerBuild[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(optimizerBuilds)
+    .where(and(
+      eq(optimizerBuilds.userId, userId),
+      eq(optimizerBuilds.activityType, activityType as any)
+    ))
+    .orderBy(desc(optimizerBuilds.isFavorite), desc(optimizerBuilds.timesUsed));
+}
+
+export async function getFavoriteOptimizerBuilds(userId: number): Promise<OptimizerBuild[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(optimizerBuilds)
+    .where(and(
+      eq(optimizerBuilds.userId, userId),
+      eq(optimizerBuilds.isFavorite, true)
+    ))
+    .orderBy(desc(optimizerBuilds.updatedAt));
+}
+
+
+// ============================================
+// User Goals Operations
+// ============================================
+
+export async function createUserGoal(goal: InsertUserGoal): Promise<UserGoal> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(userGoals).values(goal);
+  const insertId = result[0].insertId;
+  
+  const [newGoal] = await db.select().from(userGoals).where(eq(userGoals.id, insertId));
+  return newGoal;
+}
+
+export async function getUserGoals(userId: number): Promise<UserGoal[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(userGoals)
+    .where(eq(userGoals.userId, userId))
+    .orderBy(desc(userGoals.createdAt));
+}
+
+export async function getActiveUserGoals(userId: number): Promise<UserGoal[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(userGoals)
+    .where(and(
+      eq(userGoals.userId, userId),
+      eq(userGoals.isActive, true)
+    ))
+    .orderBy(desc(userGoals.createdAt));
+}
+
+export async function getUserGoalById(id: number): Promise<UserGoal | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const [goal] = await db.select().from(userGoals).where(eq(userGoals.id, id));
+  return goal || null;
+}
+
+export async function updateUserGoal(id: number, userId: number, updates: Partial<InsertUserGoal>): Promise<UserGoal | null> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(userGoals)
+    .set({ ...updates, updatedAt: new Date() })
+    .where(and(
+      eq(userGoals.id, id),
+      eq(userGoals.userId, userId)
+    ));
+  
+  return getUserGoalById(id);
+}
+
+export async function deleteUserGoal(id: number, userId: number): Promise<boolean> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.delete(userGoals)
+    .where(and(
+      eq(userGoals.id, id),
+      eq(userGoals.userId, userId)
+    ));
+  
+  return result[0].affectedRows > 0;
+}
+
+export async function completeUserGoal(id: number, userId: number): Promise<UserGoal | null> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(userGoals)
+    .set({ 
+      isCompleted: true, 
+      completedAt: new Date(),
+      isActive: false
+    })
+    .where(and(
+      eq(userGoals.id, id),
+      eq(userGoals.userId, userId)
+    ));
+  
+  return getUserGoalById(id);
+}
+
+export async function updateGoalProgress(id: number, userId: number, currentValue: string, milestonesReached: number[]): Promise<UserGoal | null> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(userGoals)
+    .set({ 
+      currentValue,
+      milestonesReached: JSON.stringify(milestonesReached)
+    })
+    .where(and(
+      eq(userGoals.id, id),
+      eq(userGoals.userId, userId)
+    ));
+  
+  return getUserGoalById(id);
+}
+
+
+// Get completed (archived) goals for a user
+export async function getCompletedUserGoals(userId: number): Promise<UserGoal[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(userGoals)
+    .where(and(
+      eq(userGoals.userId, userId),
+      eq(userGoals.isCompleted, true)
+    ))
+    .orderBy(desc(userGoals.completedAt));
+}
+
+// Archive all active goals for seasonal reset
+export async function archiveActiveGoals(userId: number, season: string): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Get all active goals
+  const activeGoals = await getActiveUserGoals(userId);
+  
+  // Mark them as inactive (archived) but not completed
+  for (const goal of activeGoals) {
+    await db.update(userGoals)
+      .set({ 
+        isActive: false,
+        updatedAt: new Date()
+      })
+      .where(eq(userGoals.id, goal.id));
+  }
+  
+  return activeGoals.length;
+}
+
+// Get goals by season (for historical view)
+export async function getGoalsBySeason(userId: number, season: "weekly" | "monthly" | "season" | "all_time"): Promise<UserGoal[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select()
+    .from(userGoals)
+    .where(and(
+      eq(userGoals.userId, userId),
+      eq(userGoals.timePeriod, season)
+    ))
+    .orderBy(desc(userGoals.createdAt));
+}
+
+
+// ============================================
+// Homepage Stats Operations
+// ============================================
+
+// Get total user count
+export async function getUserCount(): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` }).from(users);
+  return result[0]?.count || 0;
+}
+
+// Get recent alert count (last 24 hours across all users)
+export async function getRecentAlertCount(): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const result = await db.select({ count: sql<number>`count(*)` })
+    .from(networkAlerts)
+    .where(and(
+      gte(networkAlerts.createdAt, oneDayAgo),
+      eq(networkAlerts.isAcknowledged, false)
+    ));
+  
+  return result[0]?.count || 0;
+}
+
+// Get total match count across all users
+export async function getTotalMatchCount(): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` }).from(bungieMatches);
+  return result[0]?.count || 0;
+}
+
+
+// ============================================================================
+// QUIZ FUNCTIONS
+// ============================================================================
+
+// Create a new quiz session
+export async function createQuizSession(data: InsertQuizSession): Promise<QuizSession> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const [session] = await db.insert(quizSessions).values(data).$returningId();
+  const [created] = await db.select().from(quizSessions).where(eq(quizSessions.id, session.id));
+  return created;
+}
+
+// Get quiz session by ID
+export async function getQuizSession(sessionId: number): Promise<QuizSession | null> {
+  const db = await getDb();
+  if (!db) return null;
+  const [session] = await db.select().from(quizSessions).where(eq(quizSessions.id, sessionId));
+  return session || null;
+}
+
+// Update quiz session
+export async function updateQuizSession(sessionId: number, data: Partial<InsertQuizSession>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(quizSessions).set(data).where(eq(quizSessions.id, sessionId));
+}
+
+// Save quiz answer
+export async function saveQuizAnswer(data: InsertQuizAnswer): Promise<QuizAnswer> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const [answer] = await db.insert(quizAnswers).values(data).$returningId();
+  const [created] = await db.select().from(quizAnswers).where(eq(quizAnswers.id, answer.id));
+  return created;
+}
+
+// Get answers for a session
+export async function getSessionAnswers(sessionId: number): Promise<QuizAnswer[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(quizAnswers).where(eq(quizAnswers.sessionId, sessionId)).orderBy(quizAnswers.questionNumber);
+}
+
+// Get or create quiz stats for user
+export async function getOrCreateQuizStats(userId: number): Promise<QuizStats> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const [existing] = await db.select().from(quizStats).where(eq(quizStats.userId, userId));
+  
+  if (existing) return existing;
+  
+  // Create new stats
+  const [newStats] = await db.insert(quizStats).values({ userId }).$returningId();
+  const [created] = await db.select().from(quizStats).where(eq(quizStats.id, newStats.id));
+  return created;
+}
+
+// Update quiz stats after completing a quiz
+export async function updateQuizStats(
+  userId: number, 
+  questionsAnswered: number, 
+  correctAnswers: number, 
+  scoreEarned: number,
+  difficulty: "acolyte" | "knight" | "wizard",
+  categoryCorrect: Record<string, number>
+): Promise<QuizStats> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const stats = await getOrCreateQuizStats(userId);
+  
+  // Calculate new values
+  const newTotalQuizzes = stats.totalQuizzes + 1;
+  const newTotalQuestions = stats.totalQuestions + questionsAnswered;
+  const newTotalCorrect = stats.totalCorrect + correctAnswers;
+  const newTotalScore = stats.totalScore + scoreEarned;
+  const newHighestScore = Math.max(stats.highestScore, scoreEarned);
+  
+  // Update streak
+  const isPerfect = correctAnswers === questionsAnswered;
+  const newCurrentStreak = isPerfect ? stats.currentStreak + 1 : 0;
+  const newLongestStreak = Math.max(stats.longestStreak, newCurrentStreak);
+  
+  // Update difficulty counts
+  const difficultyUpdates: Partial<InsertQuizStats> = {};
+  if (difficulty === "acolyte") difficultyUpdates.acolyteQuizzes = stats.acolyteQuizzes + 1;
+  if (difficulty === "knight") difficultyUpdates.knightQuizzes = stats.knightQuizzes + 1;
+  if (difficulty === "wizard") difficultyUpdates.wizardQuizzes = stats.wizardQuizzes + 1;
+  
+  // Merge category mastery
+  const existingMastery = (stats.categoryMastery as Record<string, number>) || {};
+  for (const [cat, count] of Object.entries(categoryCorrect)) {
+    existingMastery[cat] = (existingMastery[cat] || 0) + count;
+  }
+  
+  // Calculate rank
+  const ranks = [
+    { threshold: 10000, rank: "Lore Master" as const },
+    { threshold: 5000, rank: "Chronicler" as const },
+    { threshold: 2500, rank: "Lore Scholar" as const },
+    { threshold: 1000, rank: "Veteran" as const },
+    { threshold: 500, rank: "Guardian" as const },
+    { threshold: 200, rank: "Risen" as const },
+    { threshold: 50, rank: "Lightbearer" as const },
+    { threshold: 0, rank: "Kinderguardian" as const },
+  ];
+  const newRank = ranks.find(r => newTotalScore >= r.threshold)?.rank || "Kinderguardian";
+  
+  await db.update(quizStats).set({
+    totalQuizzes: newTotalQuizzes,
+    totalQuestions: newTotalQuestions,
+    totalCorrect: newTotalCorrect,
+    totalScore: newTotalScore,
+    highestScore: newHighestScore,
+    currentStreak: newCurrentStreak,
+    longestStreak: newLongestStreak,
+    categoryMastery: existingMastery,
+    rank: newRank,
+    ...difficultyUpdates,
+  }).where(eq(quizStats.userId, userId));
+  
+  // Update leaderboard
+  await updateQuizLeaderboard(userId, newTotalScore, newTotalCorrect, newTotalQuestions, newTotalQuizzes, newRank);
+  
+  return getOrCreateQuizStats(userId);
+}
+
+// Update leaderboard entry
+export async function updateQuizLeaderboard(
+  userId: number,
+  totalScore: number,
+  totalCorrect: number,
+  totalQuestions: number,
+  quizzesCompleted: number,
+  rank: string
+): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const accuracy = totalQuestions > 0 ? ((totalCorrect / totalQuestions) * 100).toFixed(2) : "0.00";
+  
+  // Get user name
+  const [user] = await db.select().from(users).where(eq(users.id, userId));
+  const userName = user?.name || "Guardian";
+  
+  // Check if entry exists
+  const [existing] = await db.select().from(quizLeaderboard).where(eq(quizLeaderboard.userId, userId));
+  
+  if (existing) {
+    await db.update(quizLeaderboard).set({
+      userName,
+      totalScore,
+      accuracy,
+      quizzesCompleted,
+      rank,
+      lastQuizAt: new Date(),
+    }).where(eq(quizLeaderboard.userId, userId));
+  } else {
+    await db.insert(quizLeaderboard).values({
+      userId,
+      userName,
+      totalScore,
+      accuracy,
+      quizzesCompleted,
+      rank,
+      lastQuizAt: new Date(),
+    });
+  }
+}
+
+// Get leaderboard
+export async function getQuizLeaderboard(limit: number = 10): Promise<QuizLeaderboardEntry[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select()
+    .from(quizLeaderboard)
+    .orderBy(desc(quizLeaderboard.totalScore))
+    .limit(limit);
+}
+
+// Get user's quiz history
+export async function getUserQuizHistory(userId: number, limit: number = 10): Promise<QuizSession[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select()
+    .from(quizSessions)
+    .where(eq(quizSessions.userId, userId))
+    .orderBy(desc(quizSessions.startedAt))
+    .limit(limit);
+}
+
+
+// ==================== Daily Challenge Functions ====================
+
+// Check if user has completed today's daily challenge
+export async function hasCompletedDailyChallenge(userId: number, challengeDate: string): Promise<boolean> {
+  const db = await getDb();
+  if (!db) return false;
+  
+  const result = await db.select()
+    .from(dailyChallengeCompletions)
+    .where(and(
+      eq(dailyChallengeCompletions.userId, userId),
+      eq(dailyChallengeCompletions.challengeDate, challengeDate)
+    ))
+    .limit(1);
+  
+  return result.length > 0;
+}
+
+// Get user's daily challenge completion
+export async function getDailyChallengeCompletion(userId: number, challengeDate: string): Promise<DailyChallengeCompletion | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select()
+    .from(dailyChallengeCompletions)
+    .where(and(
+      eq(dailyChallengeCompletions.userId, userId),
+      eq(dailyChallengeCompletions.challengeDate, challengeDate)
+    ))
+    .limit(1);
+  
+  return result[0] || null;
+}
+
+// Save daily challenge completion
+export async function saveDailyChallengeCompletion(completion: InsertDailyChallengeCompletion): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  await db.insert(dailyChallengeCompletions).values(completion);
+}
+
+// Get daily challenge leaderboard for a specific date
+export async function getDailyChallengeLeaderboard(challengeDate: string, limit: number = 10): Promise<DailyChallengeLeaderboardEntry[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db.select()
+    .from(dailyChallengeLeaderboard)
+    .where(eq(dailyChallengeLeaderboard.challengeDate, challengeDate))
+    .orderBy(desc(dailyChallengeLeaderboard.score), asc(dailyChallengeLeaderboard.timeSpent))
+    .limit(limit);
+  
+  return result;
+}
+
+// Add or update daily challenge leaderboard entry
+export async function updateDailyChallengeLeaderboard(entry: InsertDailyChallengeLeaderboardEntry): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  // Check if entry exists
+  const existing = await db.select()
+    .from(dailyChallengeLeaderboard)
+    .where(and(
+      eq(dailyChallengeLeaderboard.userId, entry.userId),
+      eq(dailyChallengeLeaderboard.challengeDate, entry.challengeDate!)
+    ))
+    .limit(1);
+  
+  if (existing.length > 0) {
+    // Update if new score is better
+    if (entry.score! > existing[0].score) {
+      await db.update(dailyChallengeLeaderboard)
+        .set({
+          score: entry.score,
+          correctAnswers: entry.correctAnswers,
+          timeSpent: entry.timeSpent,
+          completedAt: new Date()
+        })
+        .where(eq(dailyChallengeLeaderboard.id, existing[0].id));
+    }
+  } else {
+    // Insert new entry
+    await db.insert(dailyChallengeLeaderboard).values(entry);
+  }
+  
+  // Update ranks for this date
+  await updateDailyChallengeRanks(entry.challengeDate!);
+}
+
+// Update ranks for daily challenge leaderboard
+async function updateDailyChallengeRanks(challengeDate: string): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  // Get all entries for this date ordered by score and time
+  const entries = await db.select()
+    .from(dailyChallengeLeaderboard)
+    .where(eq(dailyChallengeLeaderboard.challengeDate, challengeDate))
+    .orderBy(desc(dailyChallengeLeaderboard.score), asc(dailyChallengeLeaderboard.timeSpent));
+  
+  // Update ranks
+  for (let i = 0; i < entries.length; i++) {
+    await db.update(dailyChallengeLeaderboard)
+      .set({ rank: i + 1 })
+      .where(eq(dailyChallengeLeaderboard.id, entries[i].id));
+  }
+}
+
+// Get user's rank on daily challenge
+export async function getUserDailyChallengeRank(userId: number, challengeDate: string): Promise<number | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select()
+    .from(dailyChallengeLeaderboard)
+    .where(and(
+      eq(dailyChallengeLeaderboard.userId, userId),
+      eq(dailyChallengeLeaderboard.challengeDate, challengeDate)
+    ))
+    .limit(1);
+  
+  return result[0]?.rank || null;
+}
+
+// Get total participants for daily challenge
+export async function getDailyChallengeParticipantCount(challengeDate: string): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` })
+    .from(dailyChallengeCompletions)
+    .where(eq(dailyChallengeCompletions.challengeDate, challengeDate));
+  
+  return result[0]?.count || 0;
 }

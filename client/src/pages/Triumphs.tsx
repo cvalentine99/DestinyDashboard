@@ -114,12 +114,8 @@ export default function Triumphs() {
     }
   }, [notifications]);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+  if (authLoading || progressLoading) {
+    return <TriumphsSkeleton />;
   }
 
   if (!isAuthenticated) {
@@ -419,6 +415,132 @@ export default function Triumphs() {
 
       {/* Lore Chatbot */}
       <LoreChatbot />
+    </div>
+  );
+}
+
+
+// Triumphs Skeleton - Destiny 2 themed loading state
+function TriumphsSkeleton() {
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header Skeleton */}
+      <div className="border-b border-border bg-card/50">
+        <div className="container py-6">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="h-4 w-4 rounded bg-muted/30 animate-pulse" />
+            <div className="h-4 w-48 rounded bg-muted/30 animate-pulse" />
+          </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="h-10 w-48 rounded bg-gradient-to-r from-amber-500/20 to-transparent animate-pulse mb-2" />
+              <div className="h-4 w-64 rounded bg-muted/30 animate-pulse" />
+            </div>
+            <div className="text-right">
+              <div className="h-12 w-32 rounded bg-amber-500/20 animate-pulse mb-2" />
+              <div className="h-3 w-24 rounded bg-muted/20 animate-pulse" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container py-6">
+        <div className="flex gap-6">
+          {/* Sidebar Skeleton */}
+          <div className="w-64 flex-shrink-0 space-y-4">
+            {/* Categories */}
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="h-5 w-24 rounded bg-muted/40 animate-pulse mb-3" />
+              <div className="space-y-2">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-center gap-3 p-2 rounded">
+                    <div className="h-5 w-5 rounded bg-amber-500/20 animate-pulse" />
+                    <div className="h-4 w-20 rounded bg-muted/30 animate-pulse" />
+                    <div className="h-5 w-8 ml-auto rounded-full bg-muted/20 animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Tiers */}
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="h-5 w-16 rounded bg-muted/40 animate-pulse mb-3" />
+              <div className="space-y-2">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex items-center gap-3 p-2 rounded">
+                    <div className={`h-5 w-5 rounded animate-pulse ${
+                      i === 1 ? 'bg-amber-500/20' : 
+                      i === 2 ? 'bg-purple-500/20' : 
+                      i === 3 ? 'bg-cyan-500/20' : 'bg-green-500/20'
+                    }`} />
+                    <div className="h-4 w-16 rounded bg-muted/30 animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Progress Summary */}
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="h-5 w-20 rounded bg-muted/40 animate-pulse mb-3" />
+              <div className="space-y-3">
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <div className="h-3 w-16 rounded bg-muted/30 animate-pulse" />
+                    <div className="h-3 w-12 rounded bg-muted/30 animate-pulse" />
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-full w-3/4 bg-gradient-to-r from-amber-500/30 to-amber-500/10 animate-pulse" />
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-border">
+                  <div className="h-3 w-24 rounded bg-muted/30 animate-pulse mb-2" />
+                  <div className="h-6 w-16 rounded bg-amber-500/20 animate-pulse" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content Skeleton */}
+          <div className="flex-1">
+            {/* Search Bar */}
+            <div className="mb-6">
+              <div className="h-10 w-full max-w-md rounded bg-muted/20 animate-pulse" />
+            </div>
+
+            {/* Achievement Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="rounded-lg border border-border bg-card p-4">
+                  <div className="flex items-start gap-4">
+                    <div className={`h-12 w-12 rounded-lg animate-pulse ${
+                      i % 4 === 0 ? 'bg-amber-500/20' : 
+                      i % 4 === 1 ? 'bg-purple-500/20' : 
+                      i % 4 === 2 ? 'bg-cyan-500/20' : 'bg-green-500/20'
+                    }`} />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="h-5 w-32 rounded bg-muted/40 animate-pulse" />
+                        <div className="h-5 w-16 rounded-full bg-amber-500/20 animate-pulse" />
+                      </div>
+                      <div className="h-3 w-48 rounded bg-muted/20 animate-pulse mb-3" />
+                      <div className="h-2 w-full rounded-full bg-slate-800 overflow-hidden mb-1">
+                        <div 
+                          className="h-full bg-gradient-to-r from-primary/30 to-primary/10 animate-pulse" 
+                          style={{ width: `${20 + i * 12}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between">
+                        <div className="h-3 w-16 rounded bg-muted/20 animate-pulse" />
+                        <div className="h-3 w-12 rounded bg-muted/20 animate-pulse" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,9 @@
 // Destiny 2 Lore Database - Comprehensive collection from Ishtar Collective
 // This serves as the knowledge base for the RAG-powered Ghost chatbot
 
+import { expandedLore } from "./lore-data-expanded";
+import { massiveLore } from "./lore-data-massive";
+
 export interface LoreEntry {
   id: string;
   title: string;
@@ -10,7 +13,7 @@ export interface LoreEntry {
   tags: string[];
 }
 
-export const destinyLore: LoreEntry[] = [
+const baseLore: LoreEntry[] = [
   // The Traveler
   {
     id: "traveler-001",
@@ -276,48 +279,143 @@ export const destinyLore: LoreEntry[] = [
   },
 ];
 
+// Combine base lore with expanded lore for comprehensive coverage (80+ entries)
+export const destinyLore: LoreEntry[] = [...baseLore, ...expandedLore, ...massiveLore];
+
 // Categories for organizing lore
 export const loreCategories = [
+  { id: "cosmology", name: "Cosmology", description: "The fundamental forces of Light and Darkness" },
   { id: "traveler", name: "The Traveler", description: "The source of Light and Guardian power" },
   { id: "guardians", name: "Guardians", description: "The protectors of humanity" },
   { id: "darkness", name: "The Darkness", description: "The cosmic enemy of the Light" },
+  { id: "witness", name: "The Witness", description: "The Disciples and the Black Fleet" },
   { id: "hive", name: "The Hive", description: "Ancient servants of the Darkness" },
   { id: "fallen", name: "The Fallen", description: "The Eliksni who lost the Traveler" },
   { id: "vex", name: "The Vex", description: "Time-traveling machine collective" },
   { id: "cabal", name: "The Cabal", description: "The militaristic empire" },
+  { id: "taken", name: "The Taken", description: "Beings corrupted by Darkness" },
+  { id: "scorn", name: "The Scorn", description: "Undead Fallen resurrected by Dark Ether" },
   { id: "nine", name: "The Nine", description: "Mysterious dark matter entities" },
   { id: "awoken", name: "The Awoken", description: "Born of Light and Dark" },
+  { id: "ahamkara", name: "Ahamkara", description: "Wish-granting dragons" },
+  { id: "ironlords", name: "Iron Lords", description: "Legendary Guardians of the Dark Age" },
   { id: "locations", name: "Locations", description: "Key places in the Destiny universe" },
-  { id: "history", name: "History", description: "Events that shaped the universe" },
+  { id: "events", name: "Events", description: "Major battles and historical events" },
+  { id: "weapons", name: "Weapons", description: "Exotic and legendary weapons" },
+  { id: "raids", name: "Raids", description: "End-game PvE activities" },
+  { id: "dungeons", name: "Dungeons", description: "Three-player challenging content" },
+  { id: "characters", name: "Characters", description: "Key figures in the Destiny universe" },
+  { id: "subclasses", name: "Subclasses", description: "Guardian abilities and powers" },
+  { id: "seasons", name: "Seasons", description: "Seasonal storylines and events" },
+  { id: "lorebooks", name: "Lore Books", description: "In-game lore collections" },
+  { id: "activities", name: "Activities", description: "Crucible, Gambit, Strikes, and more" },
+  { id: "technology", name: "Technology", description: "Golden Age tech, SIVA, Warminds" },
+  { id: "species", name: "Species", description: "Exos, Awoken, and other races" },
 ];
 
-// Simple keyword-based search for RAG
+// Destiny 2 terminology synonyms for better semantic matching
+const synonymMap: Record<string, string[]> = {
+  "traveler": ["sphere", "great machine", "light source", "gardener"],
+  "guardian": ["lightbearer", "risen", "chosen", "defender"],
+  "ghost": ["little light", "companion", "ai", "shell"],
+  "darkness": ["deep", "winnower", "black fleet", "pyramids", "final shape"],
+  "light": ["sky", "gardener", "paracausal", "traveler"],
+  "witness": ["antagonist", "enemy", "final shape", "black fleet"],
+  "hive": ["krill", "sword logic", "worm", "fundament", "oryx", "savathun"],
+  "fallen": ["eliksni", "houses", "kell", "servitor", "whirlwind"],
+  "vex": ["machines", "radiolaria", "time", "simulation", "collective"],
+  "cabal": ["empire", "legion", "psion", "red war", "ghaul"],
+  "taken": ["oryx", "blight", "corruption", "taken king"],
+  "scorn": ["undead", "dark ether", "fikrul", "barons"],
+  "awoken": ["reef", "mara", "dreaming city", "distributary"],
+  "exo": ["robot", "clovis", "deep stone", "bray"],
+  "ahamkara": ["wish", "dragon", "riven", "bones"],
+  "titan": ["defender", "striker", "sunbreaker", "behemoth", "berserker"],
+  "hunter": ["gunslinger", "nightstalker", "arcstrider", "revenant", "threadrunner"],
+  "warlock": ["voidwalker", "stormcaller", "dawnblade", "shadebinder", "broodweaver"],
+  "raid": ["endgame", "six player", "boss", "loot"],
+  "dungeon": ["three player", "solo", "pinnacle"],
+  "exotic": ["legendary", "unique", "powerful", "rare"],
+  "super": ["ultimate", "ability", "power", "ult"],
+  "subclass": ["element", "solar", "arc", "void", "stasis", "strand"],
+  "iron lord": ["saladin", "felwinter", "efrideet", "risen", "dark age"],
+  "warmind": ["rasputin", "ai", "golden age", "defense"],
+  "siva": ["nanotechnology", "iron lords", "replication", "wrath"],
+  "cosmology": ["gardener", "winnower", "flower game", "primordial"],
+  "final shape": ["witness", "darkness", "veil", "traveler"],
+  "neomuna": ["neptune", "cloud striders", "cloudark", "veil"],
+  "europa": ["beyond light", "stasis", "clovis", "exo stranger"],
+};
+
+// Expand query with synonyms
+function expandQuery(words: string[]): string[] {
+  const expanded = new Set(words);
+  words.forEach(word => {
+    // Check if word matches any synonym key
+    Object.entries(synonymMap).forEach(([key, synonyms]) => {
+      if (word.includes(key) || key.includes(word)) {
+        expanded.add(key);
+        synonyms.forEach(s => expanded.add(s));
+      }
+      // Check if word matches any synonym value
+      synonyms.forEach(syn => {
+        if (word.includes(syn) || syn.includes(word)) {
+          expanded.add(key);
+        }
+      });
+    });
+  });
+  return Array.from(expanded);
+}
+
+// Enhanced semantic search for RAG with synonym expansion and phrase matching
 export function searchLore(query: string, limit: number = 5): LoreEntry[] {
   const queryLower = query.toLowerCase();
   const queryWords = queryLower.split(/\s+/).filter(w => w.length > 2);
+  const expandedWords = expandQuery(queryWords);
   
   const scored = destinyLore.map(entry => {
     let score = 0;
     const contentLower = entry.content.toLowerCase();
     const titleLower = entry.title.toLowerCase();
     const tagsLower = entry.tags.join(" ").toLowerCase();
+    const categoryLower = entry.category.toLowerCase();
+    const subcategoryLower = (entry.subcategory || "").toLowerCase();
     
-    // Title match (highest weight)
+    // Exact phrase match (highest weight)
+    if (titleLower === queryLower) score += 200;
+    if (contentLower.includes(queryLower) && queryLower.length > 5) score += 80;
+    
+    // Title match (very high weight)
     if (titleLower.includes(queryLower)) score += 100;
-    queryWords.forEach(word => {
-      if (titleLower.includes(word)) score += 20;
+    expandedWords.forEach(word => {
+      if (titleLower.includes(word)) score += 25;
+    });
+    
+    // Category/subcategory match (high weight)
+    expandedWords.forEach(word => {
+      if (categoryLower.includes(word)) score += 30;
+      if (subcategoryLower.includes(word)) score += 25;
     });
     
     // Tag match (high weight)
-    queryWords.forEach(word => {
-      if (tagsLower.includes(word)) score += 15;
+    expandedWords.forEach(word => {
+      if (tagsLower.includes(word)) score += 20;
     });
     
-    // Content match
-    queryWords.forEach(word => {
-      const matches = (contentLower.match(new RegExp(word, "g")) || []).length;
-      score += matches * 5;
+    // Content match with frequency bonus
+    expandedWords.forEach(word => {
+      const regex = new RegExp(`\\b${word}`, "gi");
+      const matches = (contentLower.match(regex) || []).length;
+      score += Math.min(matches * 5, 30); // Cap at 30 per word to avoid spam
     });
+    
+    // Boost for question-type queries matching content patterns
+    if (queryLower.includes("who") && contentLower.includes("is ")) score += 10;
+    if (queryLower.includes("what") && contentLower.includes("is ")) score += 10;
+    if (queryLower.includes("where") && contentLower.includes("located")) score += 10;
+    if (queryLower.includes("how") && contentLower.includes("by ")) score += 10;
+    if (queryLower.includes("why") && contentLower.includes("because")) score += 10;
     
     return { entry, score };
   });
@@ -327,6 +425,36 @@ export function searchLore(query: string, limit: number = 5): LoreEntry[] {
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map(s => s.entry);
+}
+
+// Search with relevance scores for debugging/display
+export function searchLoreWithScores(query: string, limit: number = 5): Array<{ entry: LoreEntry; score: number }> {
+  const queryLower = query.toLowerCase();
+  const queryWords = queryLower.split(/\s+/).filter(w => w.length > 2);
+  const expandedWords = expandQuery(queryWords);
+  
+  const scored = destinyLore.map(entry => {
+    let score = 0;
+    const contentLower = entry.content.toLowerCase();
+    const titleLower = entry.title.toLowerCase();
+    const tagsLower = entry.tags.join(" ").toLowerCase();
+    
+    if (titleLower === queryLower) score += 200;
+    if (titleLower.includes(queryLower)) score += 100;
+    expandedWords.forEach(word => {
+      if (titleLower.includes(word)) score += 25;
+      if (tagsLower.includes(word)) score += 20;
+      const matches = (contentLower.match(new RegExp(`\\b${word}`, "gi")) || []).length;
+      score += Math.min(matches * 5, 30);
+    });
+    
+    return { entry, score };
+  });
+  
+  return scored
+    .filter(s => s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
 }
 
 // Get lore by category

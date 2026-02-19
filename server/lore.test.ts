@@ -3,8 +3,9 @@ import { searchLore, destinyLore, loreCategories, getLoreByCategory, getRandomLo
 
 describe("Destiny 2 Lore Database", () => {
   describe("destinyLore", () => {
-    it("should contain lore entries", () => {
-      expect(destinyLore.length).toBeGreaterThan(0);
+    it("should contain at least 200 lore entries (base + expanded + massive)", () => {
+      // 43 base + 30 expanded + 127 massive = 200+ total entries
+      expect(destinyLore.length).toBeGreaterThanOrEqual(200);
     });
 
     it("should have required fields for each entry", () => {
@@ -43,6 +44,45 @@ describe("Destiny 2 Lore Database", () => {
       const results = searchLore("Traveler");
       expect(results.length).toBeGreaterThan(0);
       expect(results.some(r => r.title.toLowerCase().includes("traveler"))).toBe(true);
+    });
+
+    it("should find weapon entries like Gjallarhorn", () => {
+      const results = searchLore("Gjallarhorn");
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.some(r => r.title.toLowerCase().includes("gjallarhorn"))).toBe(true);
+    });
+
+    it("should find raid entries like Vault of Glass", () => {
+      const results = searchLore("Vault of Glass");
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.some(r => r.title.includes("Vault of Glass"))).toBe(true);
+    });
+
+    it("should find character entries like Zavala", () => {
+      const results = searchLore("Zavala");
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.some(r => 
+        r.title.toLowerCase().includes("zavala") || 
+        r.content.toLowerCase().includes("zavala")
+      )).toBe(true);
+    });
+
+    it("should use synonym expansion for Eliksni/Fallen", () => {
+      const results = searchLore("Eliksni");
+      expect(results.length).toBeGreaterThan(0);
+      // Should find Fallen-related content via synonym mapping
+      const hasFallenContent = results.some(r => 
+        r.content.toLowerCase().includes("fallen") || 
+        r.content.toLowerCase().includes("eliksni") ||
+        r.tags.some(t => t.includes("fallen") || t.includes("eliksni"))
+      );
+      expect(hasFallenContent).toBe(true);
+    });
+
+    it("should handle question-type queries", () => {
+      const results = searchLore("Who is the Witness?");
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.some(r => r.content.toLowerCase().includes("witness"))).toBe(true);
     });
 
     it("should find entries matching 'Hive'", () => {

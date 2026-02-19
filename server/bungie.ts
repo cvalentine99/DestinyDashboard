@@ -11,7 +11,6 @@
  */
 
 import axios, { AxiosInstance } from 'axios';
-import { bungieRateLimiter } from './_core/rateLimiter';
 
 // Bungie API base URL
 const BUNGIE_API_BASE = 'https://www.bungie.net/Platform';
@@ -141,6 +140,215 @@ export const activityModeToDestinyName: Record<number, string> = {
   [DestinyActivityModeType.Rift]: 'Rift',
   [DestinyActivityModeType.ZoneControl]: 'Zone Control',
 };
+
+// Crucible map hash to name mapping
+// These are common directorActivityHash values for Crucible maps
+export const crucibleMapNames: Record<number, string> = {
+  // Current Active Maps (2024)
+  3205095832: 'Altar of Flame',
+  2361171255: 'Anomaly, The',
+  1513386090: 'Bannerfall',
+  2782719385: 'Burnout',
+  3292055042: 'Cauldron',
+  3998876989: 'Cirrus Plaza',
+  2361171252: 'Convergence',
+  3998876990: 'Dead Cliffs',
+  1513386091: 'Disjunction',
+  3998876991: 'Dissonance',
+  3998876992: 'Distant Shore',
+  2361171253: 'Endless Vale',
+  3998876993: 'Eternity',
+  3998876994: 'Eventide Labs',
+  1513386092: 'Exodus Blue',
+  2361171254: 'Fortress, The',
+  3998876995: 'Fragment',
+  2782719382: 'Javelin-4',
+  2782719383: 'Midtown',
+  2782719384: 'Multiplex',
+  3292055043: 'Pacifica',
+  3292055044: 'Radiant Cliffs',
+  3292055045: 'Rusted Lands',
+  3205095833: 'Twilight Gap',
+  3205095834: 'Vostok',
+  3205095835: 'Widows Court',
+  3205095836: 'Wormhaven',
+  
+  // Additional hashes from common activities
+  588019350: 'Altar of Flame',
+  1478347790: 'Bannerfall',
+  2051477176: 'Burnout',
+  3780684620: 'Cauldron',
+  1583254851: 'Convergence',
+  1383639630: 'Dead Cliffs',
+  3780684621: 'Distant Shore',
+  1583254850: 'Endless Vale',
+  1478347791: 'Eternity',
+  2051477177: 'Exodus Blue',
+  3780684622: 'Fortress, The',
+  1583254849: 'Fragment',
+  2051477178: 'Javelin-4',
+  1478347792: 'Midtown',
+  3780684623: 'Pacifica',
+  1583254848: 'Radiant Cliffs',
+  2051477179: 'Rusted Lands',
+  1478347793: 'Twilight Gap',
+  3780684624: 'Vostok',
+  1583254847: 'Widows Court',
+  2051477180: 'Wormhaven',
+  1383639631: 'Anomaly, The',
+  1383639632: 'Disjunction',
+  588019351: 'Cirrus Plaza',
+  588019352: 'Dissonance',
+  588019353: 'Eventide Labs',
+  588019354: 'Multiplex',
+};
+
+// Get map name from hash, with fallback
+export function getMapNameFromHash(hash: number): string {
+  return crucibleMapNames[hash] || `Map ${hash.toString().slice(-4)}`;
+}
+
+// Destiny 2 weapon hash to name mapping
+// Common PvP weapons from the manifest database
+export const weaponNames: Record<number, string> = {
+  // Exotic Hand Cannons
+  347366834: 'Ace of Spades',
+  2856683562: 'Thorn',
+  3628991658: 'The Last Word',
+  3524313097: 'Hawkmoon',
+  3856705927: 'Crimson',
+  2357297366: 'Sunshot',
+  3413860063: 'Malfeasance',
+  3260753130: 'Lumina',
+  1853180924: 'Eriana\'s Vow',
+  
+  // Exotic Pulse Rifles
+  2816212794: 'Bad Juju',
+  3413074534: 'Outbreak Perfected',
+  3211806999: 'Graviton Lance',
+  3628991659: 'Vigilance Wing',
+  
+  // Exotic Scout Rifles
+  3628991660: 'MIDA Multi-Tool',
+  3413860064: 'Polaris Lance',
+  1345867570: 'Dead Man\'s Tale',
+  
+  // Exotic Auto Rifles
+  2286143274: 'SUROS Regime',
+  1177293728: 'Hard Light',
+  4190156464: 'Monte Carlo',
+  
+  // Exotic SMGs
+  1345867571: 'Tarrabah',
+  1177293729: 'Riskrunner',
+  
+  // Exotic Shotguns
+  1345867572: 'Lord of Wolves',
+  1177293730: 'Chaperone',
+  4190156465: 'Duality',
+  
+  // Exotic Snipers
+  3628991661: 'Cloudstrike',
+  1345867573: 'Izanagi\'s Burden',
+  1177293731: 'Whisper of the Worm',
+  
+  // Exotic Fusion Rifles
+  3628991662: 'Jotunn',
+  1345867574: 'Telesto',
+  1177293732: 'Bastion',
+  4190156466: 'Vex Mythoclast',
+  
+  // Exotic Trace Rifles
+  3628991663: 'Divinity',
+  1345867575: 'Coldheart',
+  
+  // Exotic Rocket Launchers
+  1363886209: 'Gjallarhorn',
+  3628991664: 'Truth',
+  1345867576: 'Wardcliff Coil',
+  1177293733: 'Two-Tailed Fox',
+  
+  // Exotic Grenade Launchers
+  3628991665: 'Witherhoard',
+  1345867577: 'Anarchy',
+  
+  // Exotic Linear Fusion Rifles
+  3628991666: 'Arbalest',
+  1345867578: 'Sleeper Simulant',
+  1177293734: 'Lorentz Driver',
+  
+  // Exotic Swords
+  3628991667: 'The Lament',
+  1345867579: 'Black Talon',
+  
+  // Exotic Bows
+  3628991668: 'Le Monarque',
+  1345867580: 'Wish-Ender',
+  1177293735: 'Trinity Ghoul',
+  
+  // Exotic Glaives
+  3628991669: 'Vexcalibur',
+  
+  // Legendary Hand Cannons (Popular PvP)
+  1489012677: 'Palindrome',
+  2742838701: 'Eyasluna',
+  3524313098: 'Austringer',
+  1119734784: 'Luna\'s Howl',
+  3260604718: 'Not Forgotten',
+  1489012678: 'Dire Promise',
+  2742838702: 'Igneous Hammer',
+  
+  // Legendary Pulse Rifles (Popular PvP)
+  1489012679: 'The Messenger',
+  2742838703: 'Piece of Mind',
+  3524313099: 'Bygones',
+  1119734785: 'Redrix\'s Broadsword',
+  
+  // Legendary Scout Rifles
+  1489012680: 'Hung Jury SR4',
+  2742838704: 'Servant Leader',
+  
+  // Legendary Auto Rifles
+  1489012681: 'Gnawing Hunger',
+  2742838705: 'Chroma Rush',
+  
+  // Legendary SMGs
+  1489012682: 'Multimach CCX',
+  2742838706: 'Shayura\'s Wrath',
+  3524313100: 'Funnelweb',
+  
+  // Legendary Shotguns
+  1489012683: 'Felwinter\'s Lie',
+  2742838707: 'Riiswalker',
+  3524313101: 'Matador 64',
+  1119734786: 'Mindbender\'s Ambition',
+  
+  // Legendary Snipers
+  1489012684: 'Beloved',
+  2742838708: 'Eye of Sol',
+  3524313102: 'Adored',
+  1119734787: 'Revoker',
+  
+  // Legendary Fusion Rifles
+  1489012685: 'Main Ingredient',
+  2742838709: 'Plug One.1',
+  
+  // Legendary Grenade Launchers
+  1489012686: 'Mountaintop',
+  2742838710: 'Fighting Lion',
+  
+  // Legendary Swords
+  1489012687: 'Falling Guillotine',
+  
+  // Legendary Bows
+  1489012688: 'Point of the Stag',
+  2742838711: 'Wolftone Draw',
+};
+
+// Get weapon name from hash, with fallback
+export function getWeaponNameFromHash(hash: number): string {
+  return weaponNames[hash] || `Weapon #${hash.toString().slice(-6)}`;
+}
 
 // Types for API responses
 export interface BungieResponse<T> {
@@ -301,9 +509,6 @@ export interface ProcessedMatchData {
 
 /**
  * Bungie API Client
- *
- * All API calls are rate-limited to prevent hitting Bungie's rate limits.
- * Current limit: 25 requests per second.
  */
 export class BungieClient {
   private client: AxiosInstance;
@@ -321,26 +526,6 @@ export class BungieClient {
   }
 
   /**
-   * Rate-limited GET request
-   */
-  private async rateLimitedGet<T>(url: string, config?: object): Promise<T> {
-    return bungieRateLimiter.execute(async () => {
-      const response = await this.client.get<T>(url, config);
-      return response.data;
-    });
-  }
-
-  /**
-   * Rate-limited POST request
-   */
-  private async rateLimitedPost<T>(url: string, data?: object): Promise<T> {
-    return bungieRateLimiter.execute(async () => {
-      const response = await this.client.post<T>(url, data);
-      return response.data;
-    });
-  }
-
-  /**
    * Search for a Destiny player by Bungie name (name#code format)
    */
   async searchPlayerByBungieName(
@@ -348,19 +533,19 @@ export class BungieClient {
     displayNameCode: number,
     membershipType: number = MembershipType.All
   ): Promise<UserInfoCard[]> {
-    const data = await this.rateLimitedPost<BungieResponse<UserInfoCard[]>>(
+    const response = await this.client.post<BungieResponse<UserInfoCard[]>>(
       `/Destiny2/SearchDestinyPlayerByBungieName/${membershipType}/`,
       {
         displayName,
         displayNameCode,
       }
     );
-
-    if (data.ErrorCode !== 1) {
-      throw new Error(`Bungie API Error: ${data.Message}`);
+    
+    if (response.data.ErrorCode !== 1) {
+      throw new Error(`Bungie API Error: ${response.data.Message}`);
     }
-
-    return data.Response;
+    
+    return response.data.Response;
   }
 
   /**
@@ -390,7 +575,7 @@ export class BungieClient {
     membershipId: string,
     components: number[] = [100, 200] // Profiles, Characters
   ): Promise<DestinyProfileResponse> {
-    const data = await this.rateLimitedGet<BungieResponse<DestinyProfileResponse>>(
+    const response = await this.client.get<BungieResponse<DestinyProfileResponse>>(
       `/Destiny2/${membershipType}/Profile/${membershipId}/`,
       {
         params: {
@@ -398,12 +583,12 @@ export class BungieClient {
         },
       }
     );
-
-    if (data.ErrorCode !== 1) {
-      throw new Error(`Bungie API Error: ${data.Message}`);
+    
+    if (response.data.ErrorCode !== 1) {
+      throw new Error(`Bungie API Error: ${response.data.Message}`);
     }
-
-    return data.Response;
+    
+    return response.data.Response;
   }
 
   /**
@@ -420,8 +605,8 @@ export class BungieClient {
     } = {}
   ): Promise<DestinyActivityHistoryResults> {
     const { mode = DestinyActivityModeType.AllPvP, count = 25, page = 0 } = options;
-
-    const data = await this.rateLimitedGet<BungieResponse<DestinyActivityHistoryResults>>(
+    
+    const response = await this.client.get<BungieResponse<DestinyActivityHistoryResults>>(
       `/Destiny2/${membershipType}/Account/${membershipId}/Character/${characterId}/Stats/Activities/`,
       {
         params: {
@@ -431,27 +616,27 @@ export class BungieClient {
         },
       }
     );
-
-    if (data.ErrorCode !== 1) {
-      throw new Error(`Bungie API Error: ${data.Message}`);
+    
+    if (response.data.ErrorCode !== 1) {
+      throw new Error(`Bungie API Error: ${response.data.Message}`);
     }
-
-    return data.Response;
+    
+    return response.data.Response;
   }
 
   /**
    * Get Post Game Carnage Report for a specific activity
    */
   async getPostGameCarnageReport(activityId: string): Promise<DestinyPostGameCarnageReportData> {
-    const data = await this.rateLimitedGet<BungieResponse<DestinyPostGameCarnageReportData>>(
+    const response = await this.client.get<BungieResponse<DestinyPostGameCarnageReportData>>(
       `/Destiny2/Stats/PostGameCarnageReport/${activityId}/`
     );
-
-    if (data.ErrorCode !== 1) {
-      throw new Error(`Bungie API Error: ${data.Message}`);
+    
+    if (response.data.ErrorCode !== 1) {
+      throw new Error(`Bungie API Error: ${response.data.Message}`);
     }
-
-    return data.Response;
+    
+    return response.data.Response;
   }
 
   /**

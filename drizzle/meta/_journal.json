@@ -43,6 +43,34 @@
       "when": 1766610920481,
       "tag": "0005_petite_khan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1766687800609,
+      "tag": "0006_freezing_ben_parker",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1766826134790,
+      "tag": "0007_cultured_yellow_claw",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1767191466644,
+      "tag": "0008_yellow_rattler",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1767193107183,
+      "tag": "0009_third_rage",
+      "breakpoints": true
     }
   ]
 }

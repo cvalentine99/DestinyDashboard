@@ -1,0 +1,21 @@
+CREATE TABLE `optimizer_builds` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`userId` int NOT NULL,
+	`name` varchar(128) NOT NULL,
+	`description` text,
+	`activityType` enum('pve','pvp','raid','gambit','dungeon','gm') NOT NULL,
+	`guardianClass` enum('titan','hunter','warlock') NOT NULL,
+	`kineticWeapon` json NOT NULL,
+	`energyWeapon` json NOT NULL,
+	`powerWeapon` json NOT NULL,
+	`exoticArmor` json,
+	`statPriorities` json NOT NULL,
+	`mods` json,
+	`subclass` json,
+	`isFavorite` boolean NOT NULL DEFAULT false,
+	`timesUsed` int NOT NULL DEFAULT 0,
+	`lastUsedAt` timestamp,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `optimizer_builds_id` PRIMARY KEY(`id`)
+);

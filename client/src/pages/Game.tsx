@@ -363,6 +363,20 @@ export default function Game() {
   const touchMoveRef = useRef({ dx: 0, dy: 0 });
   const touchFiringRef = useRef(false);
   
+  // Track all setTimeout IDs for cleanup on unmount
+  const timeoutIdsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  
+  // Safe setTimeout that tracks IDs for cleanup
+  const safeTimeout = useCallback((fn: () => void, delay: number) => {
+    const id = setTimeout(() => {
+      fn();
+      // Remove from tracking array after execution
+      timeoutIdsRef.current = timeoutIdsRef.current.filter(t => t !== id);
+    }, delay);
+    timeoutIdsRef.current.push(id);
+    return id;
+  }, []);
+  
   // Game stats tracking for achievements
   const gameStatsRef = useRef({
     dregKills: 0, vandalKills: 0, captainKills: 0,
@@ -518,13 +532,13 @@ export default function Game() {
       }
     }
 
-    setTimeout(() => {
+    safeTimeout(() => {
       guardian.abilityActive = false;
       if (guardian.class === "titan") {
         // Shield persists
       }
     }, classData.abilityDuration);
-  }, []);
+  }, [safeTimeout]);
 
   const activateSuper = useCallback(() => {
     const guardian = guardianRef.current;
@@ -709,12 +723,12 @@ export default function Game() {
     if (guardian.weapon === "pulseRifle") {
       // Burst fire
       createProjectile(0, 0);
-      setTimeout(() => createProjectile(0, 5), 50);
-      setTimeout(() => createProjectile(0, 10), 100);
+      safeTimeout(() => createProjectile(0, 5), 50);
+      safeTimeout(() => createProjectile(0, 10), 100);
     } else {
       createProjectile();
     }
-  }, []);
+  }, [safeTimeout]);
 
   const enemyFire = useCallback((enemy: Enemy) => {
     const guardian = guardianRef.current;
@@ -763,11 +777,12 @@ export default function Game() {
     } else if (attack === "eyeBlast" || attack === "voidBlast" || attack === "voidCannon") {
       // Projectile barrage
       for (let i = 0; i < 5; i++) {
-        setTimeout(() => {
+        safeTimeout(() => {
           const guardian = guardianRef.current;
           const dx = guardian.x - boss.x;
           const dy = guardian.y - boss.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist === 0) return; // Guard against division by zero
           projectilesRef.current.push({
             id: idCounterRef.current++,
             x: boss.x + bossData.size / 2,
@@ -785,7 +800,7 @@ export default function Game() {
     } else if (attack === "rotatingShield") {
       boss.shieldAngle = (boss.shieldAngle || 0) + Math.PI / 4;
     }
-  }, []);
+  }, [safeTimeout]);
 
   const takeDamage = useCallback((damage: number) => {
     const guardian = guardianRef.current;
@@ -1466,6 +1481,9 @@ export default function Game() {
         clearInterval(enemyInterval);
         clearInterval(bossCheck);
         clearInterval(powerupInterval);
+        // Clear all tracked timeouts to prevent memory leaks
+        timeoutIdsRef.current.forEach(id => clearTimeout(id));
+        timeoutIdsRef.current = [];
       };
     }
   }, [gameState.state, gameState.level, gameState.wave, gameState.bossActive, gameLoop, spawnEngram, spawnEnemy, spawnBoss, spawnPowerup]);
@@ -1540,6 +1558,15 @@ export default function Game() {
       }
     }
   }, [gameState.state, gameState.score, gameState.level, gameState.wave, highScore, isAuthenticated, saveScoreMutation, selectedClass, submitAchievementsMutation]);
+
+  // Cleanup all timers on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      cancelAnimationFrame(gameLoopRef.current);
+      timeoutIdsRef.current.forEach(id => clearTimeout(id));
+      timeoutIdsRef.current = [];
+    };
+  }, []);
 
   const startGame = () => {
     const guardian = guardianRef.current;

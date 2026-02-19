@@ -1,8 +1,7 @@
 // ExtraHop REST API Client - Based on actual API spec v1
 // Endpoints: /devices/search, /metrics, /records/search, /activitymaps/query, /detections/search
 
-import axios, { AxiosInstance, AxiosRequestConfig } from "axios";
-import { extrahopRateLimiter } from "./_core/rateLimiter";
+import axios, { AxiosInstance } from "axios";
 
 export interface ExtrahopCredentials {
   apiUrl: string;
@@ -114,7 +113,25 @@ export interface DetectionSearchParams {
 // ExtraHop Device from API response
 export interface Device {
   id: number;
-  extrahop_id?: string;
+  // Required fields per spec
+  mod_time: number;
+  extrahop_id: string; // deprecated, replaced by discovery_id
+  discovery_id: string;
+  user_mod_time: number;
+  discover_time: number;
+  vlanid: number;
+  is_l3: boolean;
+  cdp_name: string;
+  dhcp_name: string;
+  netbios_name: string;
+  dns_name: string;
+  custom_type: string;
+  auto_role: string;
+  analysis_level: number; // deprecated, replaced by analysis
+  analysis: string;
+  role: string;
+  on_watchlist: boolean;
+  // Optional fields
   display_name?: string;
   default_name?: string;
   custom_name?: string;
@@ -124,30 +141,51 @@ export interface Device {
   macaddr?: string;
   vendor?: string;
   device_class?: string;
-  role?: string;
-  auto_role?: string;
-  analysis_level?: number;
-  analysis?: string;
-  is_l3?: boolean;
-  vlanid?: number;
   activity?: string[];
   last_seen_time?: number;
-  discover_time?: number;
-  mod_time?: number;
-  on_watchlist?: boolean;
   critical?: boolean;
+  custom_criticality?: string;
+  custom_make?: string;
+  custom_model?: string;
   model?: string;
+  model_override?: string;
+  node_id?: number;
+  parent_id?: number;
+  cloud_account?: string;
+  cloud_instance_id?: string;
+  cloud_instance_name?: string;
+  cloud_instance_type?: string;
+  cloud_instance_description?: string;
+  subnet_id?: string;
+  vpc_id?: string;
 }
 
 export interface Alert {
   id: number;
-  severity: number;
+  severity: number; // 0-7 per spec
   type: string;
   name: string;
   description: string;
   mod_time: number;
   stat_name: string;
   object_type: string;
+  // Additional fields from spec
+  apply_all?: boolean;
+  author?: string;
+  disabled?: boolean;
+  field_name?: string;
+  field_name2?: string;
+  field_op?: string;
+  interval_length?: number;
+  notify_snmp?: boolean;
+  operand?: string;
+  operator?: string;
+  param?: object;
+  param2?: object;
+  protocols?: string[];
+  refire_interval?: number;
+  stat_name2?: string;
+  units?: string;
 }
 
 export interface Detection {
@@ -161,21 +199,48 @@ export interface Detection {
     role: string;
     object_type: string;
     object_id: number;
+    id?: number;
+    hostname?: string;
+    username?: string;
+    external?: boolean;
+    endpoint?: object;
+    origins?: object[];
+    object_value?: string;
   }[];
   start_time: number;
   end_time: number;
   mod_time: number;
+  // Additional fields from spec
+  appliance_id?: number;
+  create_time?: number;
+  update_time?: number;
+  is_user_created?: boolean;
+  recommended?: boolean;
+  recommended_factors?: string[];
+  mitre_tactics?: { id: string; name: string; url: string }[];
+  mitre_techniques?: { id: string; name: string; url: string }[];
+  properties?: Record<string, any>;
+  assignee?: string;
+  resolution?: "action_taken" | "no_action_taken";
+  status?: "new" | "in_progress" | "closed" | "acknowledged";
+  ticket_id?: string;
+  ticket_url?: string;
+  url?: string;
 }
 
 export interface MetricResult {
   cycle: string;
   from: number;
   until: number;
+  clock: number;
+  node_id: number;
+  num_results: number;
+  xid: number;
   stats: {
     oid: number;
     time: number;
     duration: number;
-    values: number[][];
+    values: any[][]; // Values can be number, number[], or null depending on metric_spec
   }[];
 }
 
@@ -191,21 +256,20 @@ export interface TopologyEdge {
   from: number;
   to: number;
   weight: number;
-  protocols?: string[];
-  appearances?: number;
+  annotations?: {
+    protocols?: { protocol: string; weight: number }[];
+    appearances?: { walk: number; step: number }[];
+  };
 }
 
 export interface TopologyResponse {
   edges: TopologyEdge[];
   nodes: TopologyNode[];
+  from: number;
+  until: number;
+  warnings?: { type: string; message: string; properties?: { node_id?: number; node_hostname?: string } }[];
 }
 
-/**
- * ExtraHop API Client
- *
- * All API calls are rate-limited to prevent hitting appliance limits.
- * Current limit: 100 requests per minute.
- */
 export class ExtrahopClient {
   private client: AxiosInstance;
   private baseUrl: string;
@@ -221,26 +285,37 @@ export class ExtrahopClient {
       },
       timeout: 30000,
     });
-  }
 
-  /**
-   * Rate-limited GET request
-   */
-  private async rateLimitedGet<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
-    return extrahopRateLimiter.execute(async () => {
-      const response = await this.client.get<T>(url, config);
-      return response.data;
-    });
-  }
-
-  /**
-   * Rate-limited POST request
-   */
-  private async rateLimitedPost<T>(url: string, data?: object, config?: AxiosRequestConfig): Promise<T> {
-    return extrahopRateLimiter.execute(async () => {
-      const response = await this.client.post<T>(url, data, config);
-      return response.data;
-    });
+    // Error interceptor for better diagnostics
+    this.client.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response) {
+          const status = error.response.status;
+          const detail = error.response.data?.error_message || error.response.data?.detail || '';
+          if (status === 401) {
+            throw new Error(`ExtraHop authentication failed: Invalid API key or insufficient permissions. ${detail}`);
+          }
+          if (status === 402) {
+            throw new Error(`ExtraHop EULA not accepted on appliance. ${detail}`);
+          }
+          if (status === 404) {
+            throw new Error(`ExtraHop resource not found: ${error.config?.url}. ${detail}`);
+          }
+          if (status === 429) {
+            throw new Error(`ExtraHop rate limit exceeded. Retry after cooldown. ${detail}`);
+          }
+          throw new Error(`ExtraHop API error (${status}): ${detail || error.message}`);
+        }
+        if (error.code === 'ECONNABORTED') {
+          throw new Error('ExtraHop API request timed out after 30s');
+        }
+        if (error.code === 'ECONNREFUSED') {
+          throw new Error(`Cannot connect to ExtraHop at ${credentials.apiUrl}. Verify the URL is correct and the appliance is reachable.`);
+        }
+        throw error;
+      }
+    );
   }
 
   // ============ DEVICE ENDPOINTS ============
@@ -249,7 +324,8 @@ export class ExtrahopClient {
    * GET /devices - Retrieve all devices
    */
   async getDevices(params?: { limit?: number; offset?: number; search_type?: string; value?: string }): Promise<Device[]> {
-    return this.rateLimitedGet<Device[]>("/devices", { params });
+    const response = await this.client.get("/devices", { params });
+    return response.data;
   }
 
   /**
@@ -257,28 +333,32 @@ export class ExtrahopClient {
    * This is the primary way to find devices like the PS5
    */
   async searchDevices(params: DeviceSearchParams): Promise<Device[]> {
-    return this.rateLimitedPost<Device[]>("/devices/search", params);
+    const response = await this.client.post("/devices/search", params);
+    return response.data;
   }
 
   /**
    * GET /devices/{id} - Get a specific device by ID
    */
   async getDevice(id: number): Promise<Device> {
-    return this.rateLimitedGet<Device>(`/devices/${id}`);
+    const response = await this.client.get(`/devices/${id}`);
+    return response.data;
   }
 
   /**
    * GET /devices/{id}/activity - Get device activity (protocols used)
    */
   async getDeviceActivity(deviceId: number): Promise<{ from_time: number; until_time: number; stat_name: string }[]> {
-    return this.rateLimitedGet<{ from_time: number; until_time: number; stat_name: string }[]>(`/devices/${deviceId}/activity`);
+    const response = await this.client.get(`/devices/${deviceId}/activity`);
+    return response.data;
   }
 
   /**
    * GET /devices/{id}/ipaddrs - Get IP addresses for a device
    */
   async getDeviceIpAddresses(deviceId: number): Promise<{ ipaddr: string; from: number; until: number }[]> {
-    return this.rateLimitedGet<{ ipaddr: string; from: number; until: number }[]>(`/devices/${deviceId}/ipaddrs`);
+    const response = await this.client.get(`/devices/${deviceId}/ipaddrs`);
+    return response.data;
   }
 
   /**
@@ -325,7 +405,8 @@ export class ExtrahopClient {
    * This is the core endpoint for getting network performance data
    */
   async queryMetrics(params: MetricQuery): Promise<MetricResult> {
-    return this.rateLimitedPost<MetricResult>("/metrics", params);
+    const response = await this.client.post("/metrics", params);
+    return response.data;
   }
 
   /**
@@ -398,7 +479,8 @@ export class ExtrahopClient {
    * Use this for detailed connection/flow data
    */
   async searchRecords(params: RecordQuery): Promise<any> {
-    return this.rateLimitedPost<any>("/records/search", params);
+    const response = await this.client.post("/records/search", params);
+    return response.data;
   }
 
   /**
@@ -447,7 +529,8 @@ export class ExtrahopClient {
    * Shows device relationships and communication patterns
    */
   async queryTopology(params: TopologyQuery): Promise<TopologyResponse> {
-    return this.rateLimitedPost<TopologyResponse>("/activitymaps/query", params);
+    const response = await this.client.post("/activitymaps/query", params);
+    return response.data;
   }
 
   /**
@@ -474,14 +557,16 @@ export class ExtrahopClient {
    * POST /detections/search - Search for security detections
    */
   async searchDetections(params: DetectionSearchParams): Promise<{ detections: Detection[] }> {
-    return this.rateLimitedPost<{ detections: Detection[] }>("/detections/search", params);
+    const response = await this.client.post("/detections/search", params);
+    return response.data;
   }
 
   /**
    * GET /detections/{id} - Get a specific detection
    */
   async getDetection(id: number): Promise<Detection> {
-    return this.rateLimitedGet<Detection>(`/detections/${id}`);
+    const response = await this.client.get(`/detections/${id}`);
+    return response.data;
   }
 
   /**
@@ -502,24 +587,37 @@ export class ExtrahopClient {
    * Returns packet data that can be downloaded as PCAP file
    */
   async searchPackets(params: {
-    from: number | string;
-    until?: number | string;
-    limit_bytes?: number;
-    limit_search_duration?: number;
+    from: string | number;
+    until?: string | number;
+    limit_bytes?: string | number;
+    limit_search_duration?: string | number;
     always_return_body?: boolean;
     bpf?: string;
+    decrypt_files?: boolean;
+    include_secrets?: boolean;
     ip1?: string;
     ip2?: string;
-    port1?: number;
-    port2?: number;
-    output?: "pcap" | "keylog_txt" | "pcapng" | "zip";
+    port1?: string | number;
+    port2?: string | number;
+    output?: "pcap" | "keylog_txt" | "pcapng" | "zip" | "extract";
   }): Promise<ArrayBuffer> {
-    return this.rateLimitedPost<ArrayBuffer>("/packets/search", params, {
+    // Per ExtraHop spec, from/until/limit_bytes/limit_search_duration/port are strings
+    // but the API also accepts numeric values, so we convert to strings for spec compliance
+    const body: Record<string, any> = { ...params };
+    if (typeof body.from === 'number') body.from = String(body.from);
+    if (typeof body.until === 'number') body.until = String(body.until);
+    if (typeof body.limit_bytes === 'number') body.limit_bytes = String(body.limit_bytes);
+    if (typeof body.limit_search_duration === 'number') body.limit_search_duration = String(body.limit_search_duration);
+    if (typeof body.port1 === 'number') body.port1 = String(body.port1);
+    if (typeof body.port2 === 'number') body.port2 = String(body.port2);
+    
+    const response = await this.client.post("/packets/search", body, {
       responseType: "arraybuffer",
       headers: {
         Accept: "application/vnd.tcpdump.pcap",
       },
     });
+    return response.data;
   }
 
   /**
@@ -577,14 +675,16 @@ export class ExtrahopClient {
    * GET /alerts - Get all alerts
    */
   async getAlerts(): Promise<Alert[]> {
-    return this.rateLimitedGet<Alert[]>("/alerts");
+    const response = await this.client.get("/alerts");
+    return response.data;
   }
 
   /**
    * GET /alerts/{id} - Get alert by ID
    */
   async getAlert(id: number): Promise<Alert> {
-    return this.rateLimitedGet<Alert>(`/alerts/${id}`);
+    const response = await this.client.get(`/alerts/${id}`);
+    return response.data;
   }
 
   // ============ SYSTEM ENDPOINTS ============
@@ -593,7 +693,8 @@ export class ExtrahopClient {
    * GET /extrahop - Get appliance info (for testing connection)
    */
   async getApplianceInfo(): Promise<any> {
-    return this.rateLimitedGet<any>("/extrahop");
+    const response = await this.client.get("/extrahop");
+    return response.data;
   }
 
   /**
